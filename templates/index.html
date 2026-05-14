@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师考勤系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .nav-link.active {
+            background-color: #0d6efd !important;
+            color: white !important;
+        }
+        .table th, .table td {
+            vertical-align: middle;
+        }
+        .modal-header {
+            background-color: #0d6efd;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="#">教师考勤系统</a>
+                <div class="collapse navbar-collapse">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" id="tab-reports" href="#report-tab">签到表打印</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="tab-teachers" href="#teacher-tab">教师管理</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="tab-calendars" href="#calendar-tab">日历管理</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="tab-content mt-4">
+            <div class="tab-pane fade" id="teacher-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>教师信息管理</h5>
+                        <button class="btn btn-primary float-end" data-bs-toggle="modal" data-bs-target="#teacher-modal" onclick="resetTeacherModal()">添加教师</button>
+                        <button class="btn btn-outline-primary float-end me-2" onclick="downloadTeacherTemplate()">导出模板</button>
+                        <button class="btn btn-outline-secondary float-end me-2" data-bs-toggle="modal" data-bs-target="#import-teacher-modal">导入教师</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <select id="teacher-department-filter" class="form-select w-auto">
+                                <option value="">全部教研室</option>
+                            </select>
+                        </div>
+                        <table class="table table-striped" id="teacher-table">
+                            <thead>
+                                <tr>
+                                    <th>编号</th>
+                                    <th>教研室</th>
+                                    <th>姓名</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="calendar-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>日历管理</h5>
+                        <button class="btn btn-primary float-end" data-bs-toggle="modal" data-bs-target="#import-calendar-modal">导入日历</button>
+                        <button class="btn btn-outline-primary float-end me-2" onclick="downloadCalendarTemplate()">导出模板</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <input type="date" id="calendar-date-input" class="form-control w-auto d-inline-block">
+                            <button class="btn btn-success" onclick="addCalendar()">添加日期</button>
+                        </div>
+                        <table class="table table-striped" id="calendar-table">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>是否工作日</th>
+                                    <th>备注</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade show active" id="report-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>生成签到表</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>选择周</h6>
+                                <input type="week" id="week-picker" class="form-control" onchange="updateAddWeekButton()">
+                                <button id="add-week-btn" class="btn btn-secondary mt-2" onclick="addWeek()">添加周</button>
+                                <div id="selected-weeks" class="mt-2"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>选择教研室</h6>
+                                <select id="report-department-filter" class="form-select mb-2" onchange="loadTeachersForReport()">
+                                    <option value="">全部教研室</option>
+                                </select>
+                                <div id="teacher-list" class="border rounded p-2" style="height: 400px; overflow-y: auto;"></div>
+                                <button class="btn btn-primary mt-4" onclick="generateReport()">生成签到表</button>
+                            </div>
+                        </div>
+                       
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="teacher-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加教师</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="teacher-id">
+                    <div class="mb-3">
+                        <label>编号</label>
+                        <input type="text" id="teacher-id-input" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>教研室</label>
+                        <select id="teacher-department-input" class="form-select" required>
+                            <option value="">请选择教研室</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label>姓名</label>
+                        <input type="text" id="teacher-name-input" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveTeacher()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="import-calendar-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">导入日历</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="file" id="calendar-file" class="form-control" accept=".xlsx">
+                    <small class="text-muted">请上传包含日期的xlsx文件，第一列为日期</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="importCalendar()">导入</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="import-teacher-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">导入教师</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="file" id="teacher-file" class="form-control" accept=".xlsx">
+                    <small class="text-muted">请上传包含编号、姓名、教研室的xlsx文件</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="importTeachers()">导入</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        var selectedWeeks = [];
+
+        document.getElementById('tab-teachers').addEventListener('click', function(e) {
+            e.preventDefault();
+            showTab('teacher-tab');
+            loadTeachers();
+        });
+
+        document.getElementById('tab-calendars').addEventListener('click', function(e) {
+            e.preventDefault();
+            showTab('calendar-tab');
+            loadCalendars();
+        });
+
+        document.getElementById('tab-reports').addEventListener('click', function(e) {
+            e.preventDefault();
+            showTab('report-tab');
+            loadDepartments();
+            loadTeachersForReport();
+        });
+
+        showTab('report-tab');
+        loadDepartments();
+        loadTeachersForReport();
+
+        var now = new Date();
+        var year = now.getFullYear();
+        var weekNum = getWeekNumber(now);
+        var weekValue = year + '-W' + String(weekNum).padStart(2, '0');
+        document.getElementById('week-picker').value = weekValue;
+        updateAddWeekButton();
+        addWeek();
+
+        function getWeekNumber(date) {
+            var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            var dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.nav-link').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-pane').forEach(function(el) {
+                el.classList.remove('show', 'active');
+            });
+            document.getElementById(tabId).classList.add('show', 'active');
+            var tabLink = document.querySelector('[href="#' + tabId + '"]');
+            if (tabLink) {
+                tabLink.classList.add('active');
+            }
+        }
+
+        async function loadTeachers() {
+            var dept = document.getElementById('teacher-department-filter').value;
+            var url = dept ? '/teachers?department=' + dept : '/teachers';
+            var res = await fetch(url);
+            var teachers = await res.json();
+            var tbody = document.getElementById('teacher-table').querySelector('tbody');
+            var html = '';
+            for (var i = 0; i < teachers.length; i++) {
+                var t = teachers[i];
+                html += '<tr><td>' + t.teacher_id + '</td><td>' + t.department + '</td><td>' + t.name + '</td><td>';
+                html += '<button class="btn btn-sm btn-warning" onclick="editTeacher(' + t.id + ')">编辑</button> ';
+                html += '<button class="btn btn-sm btn-danger" onclick="deleteTeacher(' + t.id + ')">删除</button></td></tr>';
+            }
+            tbody.innerHTML = html;
+
+            var select = document.getElementById('teacher-select');
+            if (select) {
+                var selectHtml = '';
+                for (var j = 0; j < teachers.length; j++) {
+                    var t2 = teachers[j];
+                    selectHtml += '<option value="' + t2.id + '">' + t2.department + ' - ' + t2.name + '</option>';
+                }
+                select.innerHTML = selectHtml;
+            }
+        }
+
+        async function loadDepartments() {
+            var res = await fetch('/departments');
+            var departments = await res.json();
+
+            var select1 = document.getElementById('teacher-department-filter');
+            var html1 = '<option value="">全部教研室</option>';
+            for (var i = 0; i < departments.length; i++) {
+                html1 += '<option value="' + departments[i] + '">' + departments[i] + '</option>';
+            }
+            select1.innerHTML = html1;
+
+            var select2 = document.getElementById('report-department-filter');
+            var html2 = '<option value="">全部教研室</option>';
+            for (var j = 0; j < departments.length; j++) {
+                html2 += '<option value="' + departments[j] + '">' + departments[j] + '</option>';
+            }
+            select2.innerHTML = html2;
+        }
+
+        var selectedTeacherIds = [];
+
+        async function loadTeachersForReport() {
+            var dept = document.getElementById('report-department-filter').value;
+            var url = dept ? '/teachers?department=' + dept : '/teachers';
+            var res = await fetch(url);
+            var teachers = await res.json();
+
+            selectedTeacherIds = teachers.map(function(t) { return t.id; });
+
+            var container = document.getElementById('teacher-list');
+            var html = '';
+            for (var i = 0; i < teachers.length; i++) {
+                var t = teachers[i];
+                html += '<div class="form-check">';
+                html += '<input class="form-check-input teacher-checkbox" type="checkbox" checked value="' + t.id + '" id="teacher-' + t.id + '">';
+                html += '<label class="form-check-label" for="teacher-' + t.id + '">' + t.department + ' - ' + t.name + '</label>';
+                html += '</div>';
+            }
+            container.innerHTML = html;
+
+            document.querySelectorAll('.teacher-checkbox').forEach(function(checkbox) {
+                checkbox.addEventListener('change', function() {
+                    selectedTeacherIds = [];
+                    document.querySelectorAll('.teacher-checkbox:checked').forEach(function(cb) {
+                        selectedTeacherIds.push(parseInt(cb.value));
+                    });
+                });
+            });
+        }
+
+        async function loadCalendars() {
+            var res = await fetch('/calendars');
+            var calendars = await res.json();
+            var tbody = document.getElementById('calendar-table').querySelector('tbody');
+            var html = '';
+            for (var i = 0; i < calendars.length; i++) {
+                var c = calendars[i];
+                var workdayText = c.is_workday ? '是' : '否';
+                var buttonText = c.is_workday ? '设为休息日' : '设为工作日';
+                html += '<tr><td>' + c.date + '</td><td>' + workdayText + '</td><td>' + (c.note || '-') + '</td><td>';
+                html += '<button class="btn btn-sm btn-warning" onclick="toggleWorkday(' + c.id + ', ' + !c.is_workday + ')">' + buttonText + '</button>';
+                html += '<button class="btn btn-sm btn-danger ms-1" onclick="deleteCalendar(' + c.id + ')">删除</button></td></tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        async function saveTeacher() {
+            var id = document.getElementById('teacher-id').value;
+            var data = {
+                teacher_id: document.getElementById('teacher-id-input').value,
+                department: document.getElementById('teacher-department-input').value,
+                name: document.getElementById('teacher-name-input').value
+            };
+            var method = id ? 'PUT' : 'POST';
+            var url = id ? '/teachers/' + id : '/teachers';
+            var res = await fetch(url, {
+                method: method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            if (res.ok) {
+                var modal = bootstrap.Modal.getInstance(document.getElementById('teacher-modal'));
+                modal.hide();
+                loadTeachers();
+                loadDepartments();
+            } else {
+                var err = await res.json();
+                alert(err.error);
+            }
+        }
+
+        async function editTeacher(id) {
+            await loadDepartmentsForModal();
+            var res = await fetch('/teachers/' + id);
+            var t = await res.json();
+            document.getElementById('teacher-id').value = t.id;
+            document.getElementById('teacher-id-input').value = t.teacher_id;
+            document.getElementById('teacher-department-input').value = t.department;
+            document.getElementById('teacher-name-input').value = t.name;
+            document.querySelector('#teacher-modal .modal-title').textContent = '编辑教师';
+            var modal = new bootstrap.Modal(document.getElementById('teacher-modal'));
+            modal.show();
+        }
+
+        async function loadDepartmentsForModal() {
+            var res = await fetch('/departments');
+            var departments = await res.json();
+            var select = document.getElementById('teacher-department-input');
+            var html = '<option value="">请选择教研室</option>';
+            for (var i = 0; i < departments.length; i++) {
+                html += '<option value="' + departments[i] + '">' + departments[i] + '</option>';
+            }
+            select.innerHTML = html;
+        }
+
+        function resetTeacherModal() {
+            loadDepartmentsForModal();
+            document.getElementById('teacher-id').value = '';
+            document.getElementById('teacher-id-input').value = '';
+            document.getElementById('teacher-name-input').value = '';
+            document.querySelector('#teacher-modal .modal-title').textContent = '添加教师';
+        }
+
+        async function deleteTeacher(id) {
+            if (confirm('确定删除该教师吗？')) {
+                var res = await fetch('/teachers/' + id, {method: 'DELETE'});
+                if (res.ok) {
+                    loadTeachers();
+                    loadDepartments();
+                }
+            }
+        }
+
+        async function addCalendar() {
+            var date = document.getElementById('calendar-date-input').value;
+            if (!date) {
+                alert('请选择日期');
+                return;
+            }
+            var res = await fetch('/calendars', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({date: date, is_workday: true})
+            });
+            if (res.ok) {
+                loadCalendars();
+            } else {
+                var err = await res.json();
+                alert(err.error);
+            }
+        }
+
+        async function toggleWorkday(id, is_workday) {
+            await fetch('/calendars/' + id, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({is_workday: is_workday})
+            });
+            loadCalendars();
+        }
+
+        async function deleteCalendar(id) {
+            if (confirm('确定要删除这个日历记录吗？')) {
+                await fetch('/calendars/' + id, {
+                    method: 'DELETE'
+                });
+                loadCalendars();
+            }
+        }
+
+        function downloadCalendarTemplate() {
+            window.location.href = '/calendars/template';
+        }
+
+        function downloadTeacherTemplate() {
+            window.location.href = '/teachers/template';
+        }
+
+        async function importTeachers() {
+            var file = document.getElementById('teacher-file').files[0];
+            if (!file) {
+                alert('请选择文件');
+                return;
+            }
+            var formData = new FormData();
+            formData.append('file', file);
+            var res = await fetch('/teachers/import', {
+                method: 'POST',
+                body: formData
+            });
+            if (res.ok) {
+                var data = await res.json();
+                var modal = bootstrap.Modal.getInstance(document.getElementById('import-teacher-modal'));
+                modal.hide();
+                alert('导入成功，共导入 ' + data.count + ' 条记录' + (data.skip > 0 ? '，跳过 ' + data.skip + ' 条（已存在或数据不完整）' : ''));
+                loadTeachers();
+            } else {
+                var err = await res.json();
+                alert(err.error);
+            }
+        }
+
+        async function importCalendar() {
+            var file = document.getElementById('calendar-file').files[0];
+            if (!file) {
+                alert('请选择文件');
+                return;
+            }
+            var formData = new FormData();
+            formData.append('file', file);
+            var res = await fetch('/calendars/import', {
+                method: 'POST',
+                body: formData
+            });
+            if (res.ok) {
+                var data = await res.json();
+                var modal = bootstrap.Modal.getInstance(document.getElementById('import-calendar-modal'));
+                modal.hide();
+                alert('导入成功，共导入 ' + data.count + ' 条记录');
+                loadCalendars();
+            } else {
+                var err = await res.json();
+                alert(err.error);
+            }
+        }
+
+        function addWeek() {
+            var week = document.getElementById('week-picker').value;
+            if (!week || selectedWeeks.indexOf(week) !== -1) return;
+            selectedWeeks.push(week);
+            selectedWeeks.sort();
+            updateSelectedWeeks();
+        }
+
+        function updateAddWeekButton() {
+            var week = document.getElementById('week-picker').value;
+            var btn = document.getElementById('add-week-btn');
+            if (week) {
+                btn.classList.remove('btn-secondary');
+                btn.classList.add('btn-primary');
+            } else {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-secondary');
+            }
+        }
+
+        function updateSelectedWeeks() {
+            var html = '';
+            for (var i = 0; i < selectedWeeks.length; i++) {
+                html += '<span class="badge bg-primary me-1">' + selectedWeeks[i] + ' <button class="btn btn-xs btn-danger" onclick="removeWeek(\'' + selectedWeeks[i] + '\')">x</button></span>';
+            }
+            document.getElementById('selected-weeks').innerHTML = html;
+        }
+
+        function removeWeek(week) {
+            var idx = selectedWeeks.indexOf(week);
+            if (idx > -1) {
+                selectedWeeks.splice(idx, 1);
+                updateSelectedWeeks();
+            }
+        }
+
+        async function generateReport() {
+            if (selectedTeacherIds.length === 0 || selectedWeeks.length === 0) {
+                alert('请选择教师和周');
+                return;
+            }
+            var res = await fetch('/generate_report', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({teacher_ids: selectedTeacherIds, weeks: selectedWeeks})
+            });
+            if (res.ok) {
+                var contentDisposition = res.headers.get('Content-Disposition');
+                var filename = '签到表_' + new Date().toISOString().split('T')[0] + '.xlsx';
+                if (contentDisposition) {
+                    var match = contentDisposition.match(/filename="?([^"]+)"?/);
+                    if (match && match[1]) {
+                        filename = decodeURIComponent(match[1]);
+                    }
+                }
+                var blob = await res.blob();
+                var url = window.URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+            }
+        }
+
+        document.getElementById('teacher-department-filter').addEventListener('change', loadTeachers);
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadTeachers();
+            loadDepartments();
+        });
+    </script>
+</body>
+</html>
