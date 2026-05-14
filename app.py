@@ -59,39 +59,6 @@ def get_teachers():
         teachers = Teacher.query.all()
     return jsonify([t.to_dict() for t in teachers])
 
-@app.route('/teachers/template', methods=['GET'])
-def download_teacher_template():
-    wb = Workbook()
-    ws = wb.active
-    ws.title = '教师模板'
-
-    ws['A1'] = '编号'
-    ws['B1'] = '姓名'
-    ws['C1'] = '教研室'
-
-    ws['A1'].font = Font(name='宋体', size=12, bold=True)
-    ws['B1'].font = Font(name='宋体', size=12, bold=True)
-    ws['C1'].font = Font(name='宋体', size=12, bold=True)
-
-    ws.column_dimensions['A'].width = 10
-    ws.column_dimensions['B'].width = 15
-    ws.column_dimensions['C'].width = 20
-
-    ws['A2'] = '1'
-    ws['B2'] = '张三'
-    ws['C2'] = '计科'
-
-    output = io.BytesIO()
-    wb.save(output)
-    output.seek(0)
-
-    response = make_response(output.read())
-    response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    filename = '教师模板.xlsx'
-    encoded_filename = urllib.parse.quote(filename)
-    response.headers['Content-Disposition'] = f'attachment; filename="{encoded_filename}"'
-    return response
-
 @app.route('/teachers', methods=['POST'])
 def add_teacher():
     data = request.json
