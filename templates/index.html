@@ -177,6 +177,39 @@
         </div>
     </div>
 
+    <div class="modal fade" id="edit-calendar-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑日历</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit-calendar-id">
+                    <div class="mb-3">
+                        <label class="form-label">日期</label>
+                        <input type="text" id="edit-calendar-date" class="form-control" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">类型</label>
+                        <select id="edit-calendar-workday" class="form-select">
+                            <option value="true">工作日</option>
+                            <option value="false">休息日</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea id="edit-calendar-note" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveCalendarEdit()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal fade" id="import-teacher-modal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -335,6 +368,7 @@
                 var workdayText = c.is_workday ? '是' : '否';
                 var buttonText = c.is_workday ? '设为休息日' : '设为工作日';
                 html += '<tr><td>' + c.date + '</td><td>' + workdayText + '</td><td>' + (c.note || '-') + '</td><td>';
+                html += '<button class="btn btn-sm btn-primary me-1" onclick="openEditCalendar(' + c.id + ')">编辑</button>';
                 html += '<button class="btn btn-sm btn-warning" onclick="toggleWorkday(' + c.id + ', ' + !c.is_workday + ')">' + buttonText + '</button>';
                 html += '<button class="btn btn-sm btn-danger ms-1" onclick="deleteCalendar(' + c.id + ')">删除</button></td></tr>';
             }
@@ -417,7 +451,7 @@
             var res = await fetch('/calendars', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({date: date, is_workday: true})
+                body: JSON.stringify({date: date})
             });
             if (res.ok) {
                 loadCalendars();
@@ -433,6 +467,33 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({is_workday: is_workday})
             });
+            loadCalendars();
+        }
+
+        async function openEditCalendar(id) {
+            var res = await fetch('/calendars/' + id);
+            var c = await res.json();
+            document.getElementById('edit-calendar-id').value = c.id;
+            document.getElementById('edit-calendar-date').value = c.date;
+            document.getElementById('edit-calendar-workday').value = c.is_workday.toString();
+            document.getElementById('edit-calendar-note').value = c.note || '';
+            var modal = new bootstrap.Modal(document.getElementById('edit-calendar-modal'));
+            modal.show();
+        }
+
+        async function saveCalendarEdit() {
+            var id = document.getElementById('edit-calendar-id').value;
+            var data = {
+                is_workday: document.getElementById('edit-calendar-workday').value === 'true',
+                note: document.getElementById('edit-calendar-note').value
+            };
+            await fetch('/calendars/' + id, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            var modal = bootstrap.Modal.getInstance(document.getElementById('edit-calendar-modal'));
+            modal.hide();
             loadCalendars();
         }
 

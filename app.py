@@ -180,6 +180,13 @@ def add_calendar():
     db.session.commit()
     return jsonify(calendar.to_dict()), 201
 
+@app.route('/calendars/<int:id>', methods=['GET'])
+def get_calendar(id):
+    calendar = Calendar.query.get(id)
+    if not calendar:
+        return jsonify({'error': '日历不存在'}), 404
+    return jsonify(calendar.to_dict())
+
 @app.route('/calendars/<int:id>', methods=['PUT'])
 def update_calendar(id):
     calendar = Calendar.query.get(id)
