@@ -581,7 +581,7 @@ def generate_report_pdf():
             pdf.add_font('Chinese', '', font_path, uni=True)
             pdf.add_font('Chinese', 'B', font_path, uni=True)
         
-        pdf.add_page()
+        pdf.add_page(format='A4', orientation='P')
         
         if font_path:
             pdf.set_font('Chinese', 'B', 20)
@@ -590,7 +590,7 @@ def generate_report_pdf():
         pdf.set_x(70)
         pdf.cell(0, 15, '信息工程学院教师考勤表', 0, 1, 'L', new_x='LMARGIN', new_y='NEXT')
         
-        col_widths = [25, 35, 30] + [25]*len(all_dates)
+        col_widths = [15, 25, 25] + [25]*len(all_dates)
         row_height = 12
         
         if font_path:
