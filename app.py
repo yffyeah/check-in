@@ -569,7 +569,15 @@ def generate_report_pdf():
             '/Library/Fonts/Songti.ttc',
             '/Library/Fonts/STSong.ttf',
             '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
-            '/usr/share/fonts/truetype/arphic/ukai.ttc'
+            '/usr/share/fonts/truetype/arphic/ukai.ttc',
+            'C:/Windows/Fonts/simsun.ttc',
+            'C:/Windows/Fonts/simhei.ttf',
+            'C:/Windows/Fonts/simkai.ttf',
+            'C:/Windows/Fonts/simfang.ttf',
+            'C:\\Windows\\Fonts\\simsun.ttc',
+            'C:\\Windows\\Fonts\\simhei.ttf',
+            'C:\\Windows\\Fonts\\simkai.ttf',
+            'C:\\Windows\\Fonts\\simfang.ttf'
         ]
         
         for font in possible_fonts:
