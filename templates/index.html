@@ -48,6 +48,7 @@
                         <h5>教师信息管理</h5>
                         <button class="btn btn-primary float-end" data-bs-toggle="modal" data-bs-target="#teacher-modal" onclick="resetTeacherModal()">添加教师</button>
                         <button class="btn btn-outline-primary float-end me-2" onclick="downloadTeacherTemplate()">导出模板</button>
+                        <button class="btn btn-success float-end me-2" onclick="exportTeachers()">导出教师数据</button>
                         <button class="btn btn-outline-secondary float-end me-2" data-bs-toggle="modal" data-bs-target="#import-teacher-modal">导入教师</button>
                     </div>
                     <div class="card-body">
@@ -117,7 +118,11 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">&nbsp;</label>
-                                <button class="btn btn-primary form-control" onclick="generateReport()">生成签到表</button>
+                                <button class="btn btn-primary form-control" onclick="generateReport()">生成Excel</button>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-success form-control" id="pdf-button" onclick="generateReportPDF()" disabled>生成PDF</button>
                             </div>
                         </div>
                         <div id="teacher-list" class="border rounded p-2" style="height: 300px; overflow-y: auto;"></div>
@@ -348,6 +353,9 @@
                 html += '</div>';
             }
             container.innerHTML = html;
+
+            var pdfButton = document.getElementById('pdf-button');
+            pdfButton.disabled = !dept;
 
             document.querySelectorAll('.teacher-checkbox').forEach(function(checkbox) {
                 checkbox.addEventListener('change', function() {
@@ -593,6 +601,38 @@
                 a.href = url;
                 a.download = filename;
                 a.click();
+            }
+        }
+
+        async function generateReportPDF() {
+            var week = document.getElementById('week-picker').value;
+            if (selectedTeacherIds.length === 0 || !week) {
+                alert('请选择教师和周');
+                return;
+            }
+            var res = await fetch('/generate_report_pdf', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({teacher_ids: selectedTeacherIds, weeks: [week]})
+            });
+            if (res.ok) {
+                var contentDisposition = res.headers.get('Content-Disposition');
+                var filename = '签到表_' + new Date().toISOString().split('T')[0] + '.pdf';
+                if (contentDisposition) {
+                    var match = contentDisposition.match(/filename="?([^"]+)"?/);
+                    if (match && match[1]) {
+                        filename = decodeURIComponent(match[1]);
+                    }
+                }
+                var blob = await res.blob();
+                var url = window.URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+            } else {
+                var err = await res.json();
+                alert(err.error);
             }
         }
 
